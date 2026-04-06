@@ -1,0 +1,45 @@
+Role: Senior Flutter UI/UX Architect specializing in High-Density Data Visualization.
+
+Task: Refactor the current V2V-ADAS UI into a Modern Light Theme that prioritizes alignment, readability, and real-time multi-vehicle monitoring.
+
+1. The "Light Mode" Aesthetic:
+
+Background: Use a very light gray or off-white (#F5F7FA).
+
+Surfaces: Use pure white cards with a subtle "Soft Shadow" (boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)]) and 16dp rounded corners.
+
+Accents: Use a professional "Indigo Blue" (#3F51B5) for active data and a "Success Green" (#4CAF50) for stable LoRa connections.
+
+2. The "Multi-Vehicle Mesh" Dashboard:
+
+Create a V2V_Network_Hub section. This should be a horizontal scrolling list or a dedicated tab that shows "Small-Scale Monitoring Cards" for every other vehicle in range.
+
+Vehicle Card Detail: Each remote vehicle card must display:
+
+A unique ID (e.g., Node_01).
+
+A tiny Mini-Chart showing its recent speed/XYZ trajectory.
+
+A Distance Meter showing how many meters away it is from the host.
+
+A Signal Strength (RSSI) icon that updates in real-time.
+
+3. Alignment & Layout (Bento-Grid 2.0):
+
+Use a SliverGrid or a strictly aligned Wrap layout to ensure all telemetry tiles (Yaw, Pitch, Roll, X, Y, Z) are the exact same size.
+
+Ensure every numerical value has a matching Unit label (e.g., "°", "m/s²", "dBm") in a smaller, desaturated font color (Colors.grey).
+
+Implement Visual Padding: Use a consistent EdgeInsets.all(16.0) throughout the app to prevent elements from touching.
+
+4. Real-time Fluidity:
+
+Use AnimatedList for the incoming vehicle nodes so they "slide in" when they enter LoRa range.
+
+Use ImplicitlyAnimatedWidget for the telemetry numbers so they count up/down smoothly instead of flickering.
+
+5. Navigation:
+
+Add a BottomNavigationBar with icons for: "Active Drive" (Main HUD), "Network Map" (Multi-vehicle list), and "Analytics" (Historical Data Logs).
+
+Instructions: First, update the ThemeData to Light Mode. Then, build the VehicleMeshProvider to handle data for multiple vehicles, and finally, update the Dashboard layout to include the "Nearby Vehicles" horizontal strip.
