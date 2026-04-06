@@ -1,0 +1,35 @@
+Role: You are a Lead UI/UX Engineer specialized in Automotive Dashboards and Flutter Animations.
+
+Task: Redesign the current basic UI into a professional, high-fidelity V2V-ADAS Dashboard. I want a "Dark Mode" aesthetic that feels like a futuristic car cockpit.
+
+1. Global Styling & Glassmorphism:
+
+Replace all standard Card widgets with Glassmorphic Tiles. Use BackdropFilter with ImageFilter.blur(sigmaX: 10, sigmaY: 10), a semi-transparent background (Colors.white.withOpacity(0.05)), and a subtle Border.all with a linear gradient (Electric Blue to Transparent).
+
+Set the Scaffold background to a Deep Space Navy (#0D1117).
+
+2. The "3D Spatial Awareness" Centerpiece:
+
+In the center of the screen, create a Stack containing a top-down view of a vehicle.
+
+Wrap this vehicle in a Transform widget. Bind the rotationX, rotationY, and rotationZ properties to the pitch, yaw, and roll data from the provider.
+
+Add a Radial Glow behind the vehicle that pulses slowly. If RiskLevel is High, make the glow pulse in Red; if Normal, use Electric Blue.
+
+3. Dynamic Bento-Grid Telemetry:
+
+Organize the XYZ and Sensor data into a Bento Grid. Each tile must have a small LineChart (using fl_chart) showing the last 10 seconds of data history.
+
+Use "Micro-interactions": when a value changes, the text should briefly "glow" or "scale up" to catch the driver's eye.
+
+4. Safety-Critical Alerts:
+
+Implement a SlideTransition for the AI Recommendation Engine. When a new recommendation arrives, it should slide down from the top with a "Frosted Glass" effect and a heavy drop shadow.
+
+Add a "Signal Strength" (RSSI) indicator that looks like a high-tech radar wave animation.
+
+5. Real-time Fluidity:
+
+Ensure all transitions between data states are handled via AnimatedSwitcher or TweenAnimationBuilder to avoid "jumping" values. The frame rate must feel like 60fps.
+
+Instructions: Refactor the existing DashboardScreen and TelemetryCard widgets first. Prioritize the visual "glow" and the 3D rotation logic for the vehicle.

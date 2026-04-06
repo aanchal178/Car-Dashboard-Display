@@ -1,14 +1,15 @@
 import React, { useEffect } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, Platform } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withRepeat,
   withTiming,
   withSequence,
-  interpolateColor,
+  cancelAnimation,
   Easing,
 } from "react-native-reanimated";
+import { BlurView } from "expo-blur";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import type { RiskLevel } from "@/lib/models/telemetry";
@@ -20,206 +21,218 @@ interface RiskIndicatorProps {
 }
 
 const RISK_CONFIG = {
-  LOW: { label: "LOW RISK", icon: "shield-check" as const, pulse: false },
-  MEDIUM: {
-    label: "MEDIUM RISK",
-    icon: "shield-alert" as const,
-    pulse: false,
-  },
+  LOW: { label: "SYSTEM NOMINAL", icon: "shield-check" as const, pulse: false },
+  MEDIUM: { label: "MEDIUM RISK", icon: "shield-alert" as const, pulse: false },
   HIGH: { label: "HIGH RISK", icon: "shield-off" as const, pulse: true },
-  CRITICAL: {
-    label: "CRITICAL",
-    icon: "alert-octagon" as const,
-    pulse: true,
-  },
+  CRITICAL: { label: "CRITICAL ALERT", icon: "alert-octagon" as const, pulse: true },
 };
 
 export function RiskIndicator({ level, score, details }: RiskIndicatorProps) {
   const colors = useColors();
-  const pulse = useSharedValue(1);
-  const ringScale = useSharedValue(1);
-  const ringOpacity = useSharedValue(0.6);
+  const iconScale = useSharedValue(1);
+  const ring1 = useSharedValue(0);
+  const ring2 = useSharedValue(0);
+  const ring3 = useSharedValue(0);
 
   const riskColor =
     level === "LOW"
       ? colors.alertGreen
       : level === "MEDIUM"
         ? colors.alertYellow
-        : level === "HIGH"
-          ? colors.alertRed
-          : colors.alertRed;
+        : colors.alertRed;
 
   const config = RISK_CONFIG[level];
 
   useEffect(() => {
+    cancelAnimation(iconScale);
+    cancelAnimation(ring1);
+    cancelAnimation(ring2);
+    cancelAnimation(ring3);
+
     if (config.pulse) {
-      pulse.value = withRepeat(
+      iconScale.value = withRepeat(
         withSequence(
-          withTiming(1.08, { duration: 400, easing: Easing.inOut(Easing.quad) }),
-          withTiming(1, { duration: 400, easing: Easing.inOut(Easing.quad) })
+          withTiming(1.1, { duration: 400, easing: Easing.out(Easing.quad) }),
+          withTiming(1, { duration: 400, easing: Easing.in(Easing.quad) })
         ),
         -1
       );
-      ringScale.value = withRepeat(
-        withSequence(
-          withTiming(1.4, { duration: 800, easing: Easing.out(Easing.quad) }),
-          withTiming(1, { duration: 0 })
-        ),
-        -1
-      );
-      ringOpacity.value = withRepeat(
-        withSequence(
-          withTiming(0, { duration: 800, easing: Easing.out(Easing.quad) }),
-          withTiming(0.6, { duration: 0 })
-        ),
-        -1
-      );
+
+      const pulseRing = (sv: Animated.SharedValue<number>, delay: number) => {
+        setTimeout(() => {
+          sv.value = withRepeat(
+            withSequence(
+              withTiming(1, { duration: 1200, easing: Easing.out(Easing.quad) }),
+              withTiming(0, { duration: 0 })
+            ),
+            -1
+          );
+        }, delay);
+      };
+      pulseRing(ring1, 0);
+      pulseRing(ring2, 400);
+      pulseRing(ring3, 800);
     } else {
-      pulse.value = withTiming(1);
-      ringScale.value = withTiming(1);
-      ringOpacity.value = withTiming(0);
+      iconScale.value = withTiming(1);
+      ring1.value = withTiming(0);
+      ring2.value = withTiming(0);
+      ring3.value = withTiming(0);
     }
   }, [level]);
 
-  const pulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pulse.value }],
-  }));
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: iconScale.value }] }));
 
-  const ringStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: ringScale.value }],
-    opacity: ringOpacity.value,
-  }));
+  function makeRingStyle(sv: Animated.SharedValue<number>) {
+    return useAnimatedStyle(() => ({
+      opacity: (1 - sv.value) * 0.7,
+      transform: [{ scale: 1 + sv.value * 0.8 }],
+    }));
+  }
 
-  const fillFraction = score / 100;
+  const ring1Style = makeRingStyle(ring1);
+  const ring2Style = makeRingStyle(ring2);
+  const ring3Style = makeRingStyle(ring3);
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.indicatorGroup}>
-        <Animated.View
-          style={[
-            styles.pulseRing,
-            ringStyle,
-            {
-              borderColor: riskColor,
-              width: 100,
-              height: 100,
-              borderRadius: 50,
-            },
-          ]}
-        />
-        <Animated.View
-          style={[
-            styles.circle,
-            pulseStyle,
-            {
-              backgroundColor: riskColor + "20",
-              borderColor: riskColor,
-            },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name={config.icon}
-            size={32}
-            color={riskColor}
-          />
-          <Text
-            style={[
-              styles.scoreText,
-              { color: riskColor, fontFamily: "Inter_700Bold" },
-            ]}
-          >
-            {Math.round(score)}
-          </Text>
+  const innerContent = (
+    <View style={styles.inner}>
+      <View style={styles.leftCol}>
+        <View style={[styles.orbitRing, ring3Style, { borderColor: riskColor + "30", position: "absolute", width: 110, height: 110, borderRadius: 55 }]} />
+        <View style={[styles.orbitRing, ring2Style, { borderColor: riskColor + "40", position: "absolute", width: 90, height: 90, borderRadius: 45 }]} />
+        <View style={[styles.orbitRing, ring1Style, { borderColor: riskColor + "50", position: "absolute", width: 72, height: 72, borderRadius: 36 }]} />
+
+        <Animated.View style={[styles.iconCircle, iconStyle, { backgroundColor: riskColor + "18", borderColor: riskColor + "60" }]}>
+          <MaterialCommunityIcons name={config.icon} size={30} color={riskColor} />
         </Animated.View>
+
+        <Text style={[styles.scoreText, { color: riskColor, fontFamily: "Inter_700Bold" }]}>
+          {Math.round(score)}
+        </Text>
       </View>
 
-      <View style={styles.infoColumn}>
-        <Text
-          style={[
-            styles.levelLabel,
-            { color: riskColor, fontFamily: "Inter_700Bold" },
-          ]}
-        >
+      <View style={styles.rightCol}>
+        <Text style={[styles.levelLabel, { color: riskColor, fontFamily: "Inter_700Bold" }]}>
           {config.label}
         </Text>
-        <Text
-          style={[
-            styles.details,
-            { color: colors.mutedForeground, fontFamily: "Inter_400Regular" },
-          ]}
-          numberOfLines={2}
-        >
+        <Text style={[styles.details, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]} numberOfLines={2}>
           {details}
         </Text>
 
-        <View
-          style={[styles.progressBar, { backgroundColor: colors.muted }]}
-        >
-          <View
-            style={[
-              styles.progressFill,
-              {
-                width: `${score}%` as any,
-                backgroundColor: riskColor,
-              },
-            ]}
-          />
+        <View style={[styles.barTrack, { backgroundColor: colors.muted }]}>
+          <View style={[styles.barFill, { width: `${score}%` as any, backgroundColor: riskColor }]} />
+          <View style={[styles.barMarker, { left: "75%", backgroundColor: colors.alertRed + "60" }]} />
+          <View style={[styles.barMarker, { left: "50%", backgroundColor: colors.alertYellow + "60" }]} />
+        </View>
+
+        <View style={styles.scaleRow}>
+          <Text style={[styles.scaleLabel, { color: colors.alertGreen }]}>SAFE</Text>
+          <Text style={[styles.scaleLabel, { color: colors.alertYellow }]}>CAUTION</Text>
+          <Text style={[styles.scaleLabel, { color: colors.alertRed }]}>CRITICAL</Text>
         </View>
       </View>
+    </View>
+  );
+
+  if (Platform.OS !== "web") {
+    return (
+      <View style={[styles.container, { borderColor: riskColor + "35", overflow: "hidden", borderRadius: 20 }]}>
+        <BlurView intensity={15} tint="dark" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(13,17,23,0.6)" }]} />
+        {innerContent}
+        <View style={[styles.leftEdge, { backgroundColor: riskColor }]} />
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.container, { borderColor: riskColor + "35", backgroundColor: "rgba(22,27,34,0.9)" }]}>
+      {innerContent}
+      <View style={[styles.leftEdge, { backgroundColor: riskColor }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    borderRadius: 20,
+    borderWidth: 1,
+    position: "relative",
+    overflow: "hidden",
+  },
+  inner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 20,
+    padding: 18,
   },
-  indicatorGroup: {
+  leftCol: {
     width: 80,
     height: 80,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
-  pulseRing: {
+  orbitRing: {
     position: "absolute",
-    borderWidth: 2,
+    borderWidth: 1.5,
   },
-  circle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 2,
+  iconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
+    zIndex: 5,
   },
   scoreText: {
-    fontSize: 14,
-    lineHeight: 16,
+    position: "absolute",
+    bottom: -16,
+    fontSize: 12,
+    lineHeight: 14,
   },
-  infoColumn: {
+  rightCol: {
     flex: 1,
-    gap: 4,
+    gap: 6,
   },
   levelLabel: {
-    fontSize: 16,
+    fontSize: 15,
     letterSpacing: 1,
   },
   details: {
     fontSize: 12,
     lineHeight: 16,
   },
-  progressBar: {
-    height: 4,
-    borderRadius: 2,
+  barTrack: {
+    height: 5,
+    borderRadius: 3,
     overflow: "hidden",
+    position: "relative",
     marginTop: 4,
   },
-  progressFill: {
-    height: 4,
-    borderRadius: 2,
+  barFill: {
+    height: 5,
+    borderRadius: 3,
+  },
+  barMarker: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 1.5,
+  },
+  scaleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  scaleLabel: {
+    fontSize: 8,
+    letterSpacing: 0.5,
+    fontFamily: "Inter_500Medium",
+  },
+  leftEdge: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
   },
 });
