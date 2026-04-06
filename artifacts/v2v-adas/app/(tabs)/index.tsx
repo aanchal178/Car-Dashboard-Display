@@ -7,6 +7,7 @@ import {
   Platform,
   StatusBar,
   FlatList,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -20,6 +21,60 @@ import { VehicleNodeCard } from "@/components/VehicleNodeCard";
 import { LiveMap } from "@/components/LiveMap";
 import { AlertOverlay } from "@/components/AlertOverlay";
 import { ConnectionStatus } from "@/components/ConnectionStatus";
+
+const WIDE_BREAKPOINT = 600;
+const MID_BREAKPOINT = 400;
+
+/**
+ * Responsive tile grid.
+ * - ≥600px: splits children into rows of `wideCols` (default 3)
+ * - <600px: stacks every child as a full-width row
+ * Uses only Flex/View — no absolute sizing — so tiles never overflow.
+ */
+function TileGrid({
+  children,
+  wideCols = 3,
+  isWide,
+}: {
+  children: React.ReactNode;
+  wideCols?: number;
+  isWide: boolean;
+}) {
+  const cols = isWide ? wideCols : 1;
+  const items = React.Children.toArray(children);
+
+  const rows: React.ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += cols) {
+    rows.push(items.slice(i, i + cols));
+  }
+
+  return (
+    <View style={gridStyles.outer}>
+      {rows.map((row, ri) => (
+        <View key={ri} style={gridStyles.row}>
+          {row.map((child, ci) => (
+            <View key={ci} style={gridStyles.cell}>
+              {child}
+            </View>
+          ))}
+          {/* Fill phantom cells so last row aligns like a full row */}
+          {row.length < cols &&
+            Array(cols - row.length)
+              .fill(null)
+              .map((_, i) => (
+                <View key={`ph-${i}`} style={gridStyles.cell} />
+              ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const gridStyles = StyleSheet.create({
+  outer: { paddingHorizontal: 16, gap: 8 },
+  row: { flexDirection: "row", gap: 8 },
+  cell: { flex: 1, minWidth: 0 },
+});
 
 function SectionHeader({ title, count }: { title: string; count?: number }) {
   const colors = useColors();
@@ -47,10 +102,14 @@ const sectionStyles = StyleSheet.create({
 export default function DashboardScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const {
     latest, speedHistory, rssiHistory, riskLevel, riskScore,
     nodeSpeedHistories, nodeDistances,
   } = useTelemetry();
+
+  const isWide = width >= WIDE_BREAKPOINT;
+  const isMid = width >= MID_BREAKPOINT;
 
   const riskColor =
     riskLevel === "LOW" ? colors.alertGreen
@@ -76,18 +135,25 @@ export default function DashboardScreen() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
 
-      <View style={[styles.header, { paddingTop: topPad + 8, borderBottomColor: colors.border, backgroundColor: colors.card, shadowColor: colors.shadow }]}>
+      {/* ── HEADER ── */}
+      <View style={[
+        styles.header,
+        {
+          paddingTop: topPad + 8,
+          backgroundColor: colors.card,
+          borderBottomColor: colors.border,
+          shadowColor: colors.shadow,
+        },
+      ]}>
         <View style={styles.headerLeft}>
-          <View style={styles.titleRow}>
-            <View style={[styles.titlePill, { backgroundColor: riskColor + "18", borderColor: riskColor + "40" }]}>
-              <View style={[styles.titleDot, { backgroundColor: riskColor }]} />
-              <Text style={[styles.riskLabel, { color: riskColor, fontFamily: "Inter_700Bold" }]}>{riskLevel}</Text>
-            </View>
+          <View style={[styles.riskPill, { backgroundColor: riskColor + "18", borderColor: riskColor + "40" }]}>
+            <View style={[styles.riskDot, { backgroundColor: riskColor }]} />
+            <Text style={[styles.riskLabel, { color: riskColor, fontFamily: "Inter_700Bold" }]}>{riskLevel}</Text>
           </View>
           <Text style={[styles.headerTitle, { color: colors.foreground, fontFamily: "Inter_700Bold" }]}>
             V2V-ADAS
           </Text>
-          <Text style={[styles.headerSub, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+          <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
             LoRa Mesh · {nodes.length} Node{nodes.length !== 1 ? "s" : ""} in Range
           </Text>
         </View>
@@ -101,7 +167,9 @@ export default function DashboardScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.vehicleCard, {
+        {/* ── 3D VEHICLE CARD ── */}
+        <View style={[styles.card, {
+          marginHorizontal: 16,
           backgroundColor: colors.card,
           borderColor: colors.border,
           shadowColor: colors.shadow,
@@ -110,9 +178,9 @@ export default function DashboardScreen() {
             <Text style={[styles.tag, { color: colors.mutedForeground }]}>3D ORIENTATION</Text>
             <View style={styles.eulerRow}>
               {[
-                { k: "YAW", v: ((yaw * 180) / Math.PI).toFixed(1) },
+                { k: "YAW",   v: ((yaw * 180) / Math.PI).toFixed(1) },
                 { k: "PITCH", v: ((pitch * 180) / Math.PI).toFixed(1) },
-                { k: "ROLL", v: ((roll * 180) / Math.PI).toFixed(1) },
+                { k: "ROLL",  v: ((roll * 180) / Math.PI).toFixed(1) },
               ].map(({ k, v }) => (
                 <View key={k} style={[styles.eulerPill, { backgroundColor: colors.electricBlue + "12", borderColor: colors.electricBlue + "35" }]}>
                   <Text style={[styles.eulerKey, { color: colors.mutedForeground }]}>{k}</Text>
@@ -126,8 +194,9 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        <View style={styles.bentoRow}>
-          <View style={styles.bentoA}>
+        {/* ── SPEED + RISK BENTO (responsive) ── */}
+        <View style={[styles.bentoRow, { flexDirection: isWide ? "row" : "column" }]}>
+          <View style={isWide ? styles.bentoA : styles.bentoFull}>
             <TelemetryTile
               label="Speed"
               value={speed.toFixed(1)}
@@ -139,16 +208,18 @@ export default function DashboardScreen() {
               icon={<MaterialCommunityIcons name="speedometer" size={16} color={colors.electricBlue} />}
             />
           </View>
-          <View style={styles.bentoB}>
+          <View style={isWide ? styles.bentoB : styles.bentoFull}>
             <RiskIndicator level={riskLevel} score={riskScore} details={latest?.riskDetails ?? "Monitoring…"} />
           </View>
         </View>
 
+        {/* ── LORA SIGNAL ── */}
         <SectionHeader title="LoRa Signal" />
         <View style={styles.padRow}>
           <RssiRadar rssi={rssi} snr={snr} nodeCount={nodes.length} />
         </View>
 
+        {/* ── V2V NETWORK HUB (horizontal strip) ── */}
         {nodes.length > 0 && (
           <>
             <SectionHeader title="V2V Network Hub" count={nodes.length} />
@@ -171,8 +242,9 @@ export default function DashboardScreen() {
           </>
         )}
 
+        {/* ── ORIENTATION GRID (1 or 3 cols) ── */}
         <SectionHeader title="Orientation" />
-        <View style={styles.uniformGrid}>
+        <TileGrid isWide={isWide} wideCols={3}>
           <TelemetryTile
             label="Yaw"
             value={((yaw * 180) / Math.PI).toFixed(1)}
@@ -194,10 +266,11 @@ export default function DashboardScreen() {
             accentColor="#7986CB"
             icon={<MaterialCommunityIcons name="rotate-right" size={14} color="#7986CB" />}
           />
-        </View>
+        </TileGrid>
 
+        {/* ── ACCELEROMETER GRID (1 or 3 cols) ── */}
         <SectionHeader title="Accelerometer" />
-        <View style={styles.uniformGrid}>
+        <TileGrid isWide={isWide} wideCols={3}>
           <TelemetryTile
             label="Accel X"
             value={ax.toFixed(2)}
@@ -219,10 +292,11 @@ export default function DashboardScreen() {
             accentColor="#4CAF50"
             icon={<MaterialCommunityIcons name="axis-z-arrow" size={14} color="#4CAF50" />}
           />
-        </View>
+        </TileGrid>
 
+        {/* ── GPS POSITION (1 or 2 cols) ── */}
         <SectionHeader title="GPS Position" />
-        <View style={[styles.uniformGrid, { paddingBottom: 0 }]}>
+        <TileGrid isWide={isMid} wideCols={2}>
           <TelemetryTile
             label="Latitude"
             value={lat.toFixed(5)}
@@ -237,8 +311,9 @@ export default function DashboardScreen() {
             accentColor="#F57C00"
             icon={<MaterialCommunityIcons name="longitude" size={14} color="#F57C00" />}
           />
-        </View>
+        </TileGrid>
 
+        {/* ── LIVE MAP ── */}
         <SectionHeader title="Live Map" />
         <View style={styles.padRow}>
           {latest?.gps ? (
@@ -254,6 +329,7 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+
   header: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -267,9 +343,8 @@ const styles = StyleSheet.create({
     elevation: 3,
     zIndex: 10,
   },
-  headerLeft: { gap: 3 },
-  titleRow: { flexDirection: "row", alignItems: "center" },
-  titlePill: {
+  headerLeft: { gap: 3, flex: 1, marginRight: 12 },
+  riskPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -279,13 +354,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignSelf: "flex-start",
   },
-  titleDot: { width: 6, height: 6, borderRadius: 3 },
+  riskDot: { width: 6, height: 6, borderRadius: 3 },
   riskLabel: { fontSize: 10, letterSpacing: 1 },
   headerTitle: { fontSize: 22, letterSpacing: 2, marginTop: 2 },
-  headerSub: { fontSize: 11, letterSpacing: 0.3 },
+  headerSub: { fontSize: 11, letterSpacing: 0.3, fontFamily: "Inter_400Regular" },
+
   scroll: { paddingTop: 16, gap: 12 },
-  vehicleCard: {
-    marginHorizontal: 16,
+
+  card: {
     borderRadius: 20,
     borderWidth: 1,
     overflow: "hidden",
@@ -302,25 +378,22 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   tag: { fontSize: 10, letterSpacing: 1, textTransform: "uppercase", fontFamily: "Inter_500Medium" },
-  eulerRow: { flexDirection: "row", gap: 6 },
+  eulerRow: { flexDirection: "row", gap: 6, flexShrink: 1 },
   eulerPill: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, borderWidth: 1, alignItems: "center" },
   eulerKey: { fontSize: 8, letterSpacing: 0.5, fontFamily: "Inter_400Regular" },
   eulerVal: { fontSize: 12 },
   vehicleCenter: { alignItems: "center", paddingVertical: 16 },
+
   bentoRow: {
-    flexDirection: "row",
     paddingHorizontal: 16,
     gap: 10,
     alignItems: "stretch",
   },
-  bentoA: { flex: 1.25 },
-  bentoB: { flex: 1 },
+  bentoA: { flex: 1.2, minWidth: 0 },
+  bentoB: { flex: 1, minWidth: 0 },
+  bentoFull: { flex: 1 },
+
   padRow: { paddingHorizontal: 16 },
   nodeList: { flexGrow: 0 },
   nodeStrip: { paddingHorizontal: 16, paddingBottom: 4 },
-  uniformGrid: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    gap: 8,
-  },
 });

@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 14,
     flex: 1,
-    minWidth: 120,
+    minWidth: 0,
     overflow: "hidden",
     position: "relative",
     shadowOffset: { width: 0, height: 2 },
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-  tileLarge: { minWidth: 160 },
+  tileLarge: { minWidth: 0 },
   accentBar: {
     position: "absolute",
     left: 0,
