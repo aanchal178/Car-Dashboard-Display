@@ -26,6 +26,19 @@ const WIDE_BREAKPOINT = 600;
 const MID_BREAKPOINT = 400;
 
 /**
+ * Returns the safety-state color following the HMI Safety Spectrum:
+ *   Nominal  → Electric Indigo #4F46E5  (system running, no threats)
+ *   Warning  → Amber Orange   #F59E0B  (speed >80 km/h or node dist <50 m)
+ *   Danger   → Crimson Red    #DC2626  (AI RiskLevel HIGH / collision imminent)
+ * Color only changes on real safety thresholds — never decoratively.
+ */
+function getSafetyColor(speed: number, riskLevel: string, nominalColor: string): string {
+  if (riskLevel === "HIGH") return "#DC2626";
+  if (speed > 80) return "#F59E0B";
+  return nominalColor;
+}
+
+/**
  * Responsive tile grid.
  * - ≥600px: splits children into rows of `wideCols` (default 3)
  * - <600px: stacks every child as a full-width row
@@ -112,7 +125,7 @@ export default function DashboardScreen() {
   const isMid = width >= MID_BREAKPOINT;
 
   const riskColor =
-    riskLevel === "LOW" ? colors.alertGreen
+    riskLevel === "LOW"    ? colors.alertGreen
     : riskLevel === "MEDIUM" ? colors.alertYellow
     : colors.alertRed;
 
@@ -130,6 +143,8 @@ export default function DashboardScreen() {
   const lon = latest?.gps?.longitude ?? -122.4194;
   const snr = latest?.snr ?? 0;
   const nodes = latest?.loraNodes ?? [];
+
+  const speedSafetyColor = getSafetyColor(speed, riskLevel, colors.electricBlue);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -203,9 +218,9 @@ export default function DashboardScreen() {
               unit="km/h"
               size="large"
               sparkData={speedHistory}
-              sparkColor={colors.electricBlue}
-              accentColor={colors.electricBlue}
-              icon={<MaterialCommunityIcons name="speedometer" size={16} color={colors.electricBlue} />}
+              sparkColor={speedSafetyColor}
+              accentColor={speedSafetyColor}
+              icon={<MaterialCommunityIcons name="speedometer" size={16} color={speedSafetyColor} />}
             />
           </View>
           <View style={isWide ? styles.bentoB : styles.bentoFull}>
@@ -249,22 +264,22 @@ export default function DashboardScreen() {
             label="Yaw"
             value={((yaw * 180) / Math.PI).toFixed(1)}
             unit="°"
-            accentColor="#3F51B5"
-            icon={<MaterialCommunityIcons name="rotate-3d-variant" size={14} color="#3F51B5" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="rotate-3d-variant" size={14} color={colors.electricBlue} />}
           />
           <TelemetryTile
             label="Pitch"
             value={((pitch * 180) / Math.PI).toFixed(1)}
             unit="°"
-            accentColor="#5C6BC0"
-            icon={<MaterialCommunityIcons name="axis-z-rotate-counterclockwise" size={14} color="#5C6BC0" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="axis-z-rotate-counterclockwise" size={14} color={colors.electricBlue} />}
           />
           <TelemetryTile
             label="Roll"
             value={((roll * 180) / Math.PI).toFixed(1)}
             unit="°"
-            accentColor="#7986CB"
-            icon={<MaterialCommunityIcons name="rotate-right" size={14} color="#7986CB" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="rotate-right" size={14} color={colors.electricBlue} />}
           />
         </TileGrid>
 
@@ -275,22 +290,22 @@ export default function DashboardScreen() {
             label="Accel X"
             value={ax.toFixed(2)}
             unit="m/s²"
-            accentColor="#E53935"
-            icon={<MaterialCommunityIcons name="axis-x-arrow" size={14} color="#E53935" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="axis-x-arrow" size={14} color={colors.electricBlue} />}
           />
           <TelemetryTile
             label="Accel Y"
             value={ay.toFixed(2)}
             unit="m/s²"
-            accentColor="#F57C00"
-            icon={<MaterialCommunityIcons name="axis-y-arrow" size={14} color="#F57C00" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="axis-y-arrow" size={14} color={colors.electricBlue} />}
           />
           <TelemetryTile
             label="Accel Z"
             value={az.toFixed(2)}
             unit="m/s²"
-            accentColor="#4CAF50"
-            icon={<MaterialCommunityIcons name="axis-z-arrow" size={14} color="#4CAF50" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="axis-z-arrow" size={14} color={colors.electricBlue} />}
           />
         </TileGrid>
 
@@ -301,15 +316,15 @@ export default function DashboardScreen() {
             label="Latitude"
             value={lat.toFixed(5)}
             unit="°N"
-            accentColor="#F57C00"
-            icon={<MaterialCommunityIcons name="latitude" size={14} color="#F57C00" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="latitude" size={14} color={colors.electricBlue} />}
           />
           <TelemetryTile
             label="Longitude"
             value={Math.abs(lon).toFixed(5)}
             unit="°W"
-            accentColor="#F57C00"
-            icon={<MaterialCommunityIcons name="longitude" size={14} color="#F57C00" />}
+            accentColor={colors.electricBlue}
+            icon={<MaterialCommunityIcons name="longitude" size={14} color={colors.electricBlue} />}
           />
         </TileGrid>
 

@@ -32,35 +32,38 @@ const colors = {
   },
 
   light: {
-    text: "#1E2A3A",
-    tint: "#3F51B5",
-    background: "#F5F7FA",
-    foreground: "#1E2A3A",
-    card: "#FFFFFF",
-    cardForeground: "#1E2A3A",
-    primary: "#3F51B5",
+    // ── HMI Professional Light Palette ──────────────────────────────
+    text: "#2D3748",                // Dark Charcoal — primary text
+    tint: "#4F46E5",                // Electric Indigo — nominal active state
+    background: "#FFFFFF",          // Pure white canvas
+    foreground: "#2D3748",          // Dark Charcoal
+    card: "#FFFFFF",                // White cards
+    cardForeground: "#2D3748",
+    primary: "#4F46E5",             // Electric Indigo
     primaryForeground: "#FFFFFF",
-    secondary: "#EEF1F8",
-    secondaryForeground: "#3D4A5C",
-    muted: "#EEF1F8",
-    mutedForeground: "#64748B",
-    accent: "#3F51B5",
+    secondary: "#F1F5F9",
+    secondaryForeground: "#2D3748",
+    muted: "#F1F5F9",
+    mutedForeground: "#94A3B8",     // Neutral Gray — secondary/other-vehicle data
+    accent: "#4F46E5",
     accentForeground: "#FFFFFF",
-    destructive: "#E53935",
+    // ── Safety Spectrum ─────────────────────────────────────────────
+    destructive: "#DC2626",         // Crimson Red   — HIGH risk / collision
     destructiveForeground: "#FFFFFF",
-    warning: "#F57C00",
+    warning: "#F59E0B",             // Amber Orange  — speed >80 km/h or dist <50 m
     warningForeground: "#FFFFFF",
-    success: "#4CAF50",
+    success: "#10B981",             // Emerald Green — LOW risk / nominal safe
     successForeground: "#FFFFFF",
-    border: "#E2E8F0",
-    input: "#EEF1F8",
-    electricBlue: "#3F51B5",
-    alertRed: "#E53935",
-    alertYellow: "#F57C00",
-    alertGreen: "#4CAF50",
-    glassBackground: "rgba(255,255,255,0.9)",
-    glassBorder: "rgba(63,81,181,0.2)",
-    shadow: "rgba(30,42,58,0.10)",
+    // ── Structure ───────────────────────────────────────────────────
+    border: "#E0E6ED",              // Soft Slate — card borders & dividers
+    input: "#F1F5F9",
+    electricBlue: "#4F46E5",        // Alias → Electric Indigo (nominal)
+    alertRed: "#DC2626",            // Crimson Red
+    alertYellow: "#F59E0B",         // Amber Orange
+    alertGreen: "#10B981",          // Emerald Green
+    glassBackground: "rgba(255,255,255,0.92)",
+    glassBorder: "rgba(79,70,229,0.2)",
+    shadow: "rgba(30,42,58,0.07)",
   },
 
   radius: 12,
